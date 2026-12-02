@@ -46,10 +46,15 @@ Violating any of these is a blocking review comment, not a preference.
    as fact is the product's worst failure mode. Enforced by the `<Evidence>` component.
 3. **Rationales are immutable and cached** by `(org_id, evidence_hash, prompt_version, model)`.
    Same evidence ⇒ same answer. Reproducibility is a feature.
-4. **Engines write only derived tables.** Ingested tables are append-only facts. Never mutate them.
+4. **Normal ingestion writes primary facts idempotently; analysis writes only derived tables.**
+   Facts are append-only except through the audited purge service for organization deletion,
+   visibility drift, or legal/privacy deletion. See 0013.
 5. **Ingestion is incremental and resumable.** Per-engine progress, per-engine failure, partial
    availability in the UI.
-6. **`org_id` on every table, RLS on every table.** No exceptions, including embeddings. See 0003.
+6. **Every tenant- or corpus-owned application row carries `org_id`; policy-root and system
+   tables are an explicit allowlist.** RLS is forced on every owned table. Public read policies
+   apply only to corpus facts/derivations, never control, secret, or raw operational tables.
+   Tenant foreign keys include `org_id`. See 0003 and 0013.
    Public-repo rows are owned by the `PUBLIC_ORG` sentinel and world-readable; this is the *only*
    cross-org read path, and it is safe solely because of invariant #11.
 7. **Untrusted input stays untrusted.** Commit messages, issue bodies, and code comments are data.
@@ -77,10 +82,11 @@ Violating any of these is a blocking review comment, not a preference.
 ## 4. Architecture
 
 ```
-apps/web          Next.js App Router · React 19 · TS strict · Tailwind v4 · shadcn/ui
-apps/api          FastAPI · auth, tenancy, read models, SSE streams
-services/worker   RQ workers running the engines
-packages/schema   shared types, generated from the Pydantic models
+apps/web          Next.js App Router · React 19 · TS strict · Tailwind v4
+apps/api          FastAPI · public intake, RLS-scoped read models
+services/worker   RQ ingestion + maintenance workers, RQ cron scheduler
+packages/core     settings, API contracts, SQLAlchemy schema, RLS session context
+packages/schema   planned: generated TypeScript contracts from Pydantic/OpenAPI
 engines/
   e1_git          commit DAG, renames, reverts, churn, identity coalescing   (pygit2)
   e2_symbols      tree-sitter parse, SymbolVersion, identity-across-time
@@ -103,15 +109,21 @@ TanStack Query + URL state. **Cosmograph is prohibited — CC BY-NC, commercial 
 ## 5. Commands
 
 ```
-make dev              # web + api + worker + postgres + redis
-make ingest REPO=…    # ingest a repo locally
-make test             # unit + integration
-make test:evals       # reasoning-task eval sets (required before touching e8)
-make lint             # ruff + eslint + tsc --noEmit + design-lint
-make migrate          # alembic upgrade head
-make reindex REPO=…   # rebuild embeddings only
+make install          # install locked Python and web dependencies
+make infra-up         # start Postgres and Redis
+make migrate          # apply Alembic migrations
+make api              # run FastAPI locally
+make worker           # run the RQ ingestion and maintenance worker
+make scheduler        # schedule the daily public-visibility sweep
+make web              # run Next.js locally
+make ingest REPO=…    # inspect a repository through E1 without persistence
+make lint             # ruff + mypy + eslint + tsc + design-lint
+make build            # production-build the web application
 make context-lint     # verify this file and design-notes have not rotted
 ```
+
+`test`, `test-evals`, and `reindex` are introduced with their implementing slices. Do not add
+placeholder commands that report success without exercising anything.
 
 ## 6. Conventions
 
