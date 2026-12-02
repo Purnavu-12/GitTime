@@ -58,7 +58,7 @@ build:
 	npm run build
 
 test:
-	uv run pytest engines/e2_symbols/tests -q
+	uv run pytest engines/e2_symbols/tests packages/core/tests -q
 
 context-lint:
 	uv run python scripts/context_lint.py

@@ -200,6 +200,7 @@ class FileChange(Base):
             name="fk_file_change_commit",
         ),
         Index("ix_file_change_repo_path", "org_id", "repo_id", "new_path"),
+        Index("ix_file_change_commit", "org_id", "repo_id", "commit_oid"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)

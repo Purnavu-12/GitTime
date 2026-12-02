@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect } from "react";
+import { StatusPill } from "@/components/status-pill";
 import { formatCommitDate, shortSha } from "@/lib/format";
 import type { Commit } from "@/lib/types";
 
@@ -18,7 +19,10 @@ export function TimelineTable({ commits, selected }: { commits: Commit[]; select
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target;
-      if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement) return;
+      if (
+        target instanceof Element
+        && target.closest("dialog, [role='dialog'], a, button, input, select, textarea, [contenteditable='true']")
+      ) return;
       if (event.key.toLowerCase() !== "j" && event.key.toLowerCase() !== "k") return;
       if (commits.length === 0) return;
 
@@ -77,6 +81,12 @@ export function TimelineTable({ commits, selected }: { commits: Commit[]; select
                 <td className="px-4 py-3 align-top text-[13px] text-text-secondary">{commit.authorName}</td>
                 <td className="px-4 py-3 align-top">
                   <button type="button" onClick={() => selectCommit(commit.sha)} className="rounded-control text-left text-[13px] font-medium text-text-primary group-hover:text-accent-strong">{commit.subject}</button>
+                  {(commit.isMerge || commit.isRevert) && (
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {commit.isMerge && <StatusPill>merge</StatusPill>}
+                      {commit.isRevert && <StatusPill tone="warning">revert prefix</StatusPill>}
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-3 align-top">
                   <div className="flex flex-wrap gap-1">{commit.refs.length ? commit.refs.map((ref) => <span key={ref} className="rounded-chip border border-border-strong bg-surface-2 px-2 text-[11px] text-text-secondary">{ref}</span>) : <span className="text-text-tertiary">—</span>}</div>

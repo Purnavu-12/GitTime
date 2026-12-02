@@ -54,6 +54,13 @@ resolves the data-policy contradictions found before scaffolding.
   name-based rule; only unique reciprocal candidates continue. Python, JavaScript, TypeScript and
   TSX parsing produces deterministic signatures, token-body hashes, 5-gram shingles and 64-value
   MinHash sketches. Ambiguity splits rather than guesses.
+- **Evidence wire format and commit evidence.** Retrieval-owned `eN` ids, normalized excerpt
+  hashes, order-independent evidence hashes, repository/visibility provenance validation,
+  per-sentence citation validation, and evidence-derived confidence now live in `packages/core`.
+  Selecting a commit quotes its stored message as `e1`, opens an accessible evidence detail,
+  and lists the files the git diff touched. This is factual evidence, not generated rationale.
+- Stable cursor pagination prevents durable rows arriving during ingestion from shifting older
+  commit pages. Selected-commit detail failures degrade only the evidence rail, not the timeline.
 - Dark-first OKLCH token system, no raw hex colours, reduced-motion support.
 - Public-repository landing form with strict GitHub URL validation and no API-key field.
 - Three-pane repository shell, ingest progress, honest partial states, evidence rail.
@@ -65,8 +72,10 @@ resolves the data-policy contradictions found before scaffolding.
 ## Validation completed
 
 - `make lint` — Ruff, formatting, strict mypy, design-token lint, ESLint, strict TypeScript: pass.
+- `make test` — 53 deterministic checks across E2 identity, evidence validation, and cursor
+  pagination: pass.
 - `make build` — Next.js 16 production build: pass; four routes generated.
-- `make context-lint` — 13 notes indexed and 11 documented commands present: pass.
+- `make context-lint` — 13 notes indexed and 12 documented commands present: pass.
 - E1 smoke walk over this repository: 4 commits, 6 refs, 2 actors, 63 file changes: pass.
 - E2 standalone adversarial suite: 35 checks across Python, JavaScript, TypeScript and TSX: pass.
   This is a source-transition regression core, not yet the complete hand-built git fixture history.
@@ -84,6 +93,8 @@ roles and RLS, migrates down, then migrates up again.
 ## What remains deliberately unbuilt
 
 - E2 persistence and E1 changed-blob/hunk integration
+- render-time evidence re-verification and diff-hunk evidence
+- generated rationales, which still require E7 retrieval and E8 eval sets
 - the remainder of the full 30-refactoring-per-language calibration corpus
 - Symbol Biography, the hero page
 - GitHub issues / PRs / review ingestion
@@ -97,13 +108,16 @@ All `math/` values remain uncalibrated. The UI must not display numeric risk or 
 
 ## Next actions
 
-1. Merge the P0 foundation branch and let CI exercise real Postgres role/RLS behavior.
+1. Merge the commit-evidence slice and let CI exercise the new migration on real PostgreSQL with
+   forced RLS roles.
 2. Expand the E2 suite from the current adversarial core to the complete 30 transitions per
    language, then sweep thresholds and record the nearest false-merge margin.
 3. Integrate E1 changed blobs, persisted hunks and rename chains into forward E2 processing.
 4. Ingest one pinned ~50k-commit public repository and record time, peak RSS, DB size, API calls,
    and file-change throughput. Use the result to revisit caps and snapshot cadence.
-5. Implement the evidence wire format (`0008`) and only then begin the Symbol Biography UI.
+5. Implement render-time evidence re-verification and diff-hunk storage, then begin the Symbol
+   Biography UI. The evidence schema and factual commit evidence are now implemented; generated
+   rationale remains blocked on retrieval and evals.
 
 ## Open decisions
 

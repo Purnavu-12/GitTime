@@ -1,29 +1,47 @@
+import re
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Query, status
 from redis import Redis
 from rq import Queue
-from sqlalchemy import func, or_, select, text, update
+from sqlalchemy import and_, func, or_, select, text, update
 
 from gittime_api.github_client import (
     GitHubUnavailable,
     RepositoryNotPublic,
     fetch_public_metadata,
 )
-from gittime_core.constants import DEFAULT_ENGINE_VERSION, PUBLIC_ORG_ID
+from gittime_core.constants import (
+    COMMIT_BODY_LIMIT,
+    COMMIT_FILE_CHANGE_LIMIT,
+    DEFAULT_ENGINE_VERSION,
+    PUBLIC_ORG_ID,
+)
 from gittime_core.database import SessionFactory, anonymous_session, set_request_context
-from gittime_core.github import InvalidGitHubUrl, parse_public_github_url
+from gittime_core.evidence import (
+    EvidenceBoundary,
+    EvidenceSource,
+    assert_evidence_boundary,
+    commit_message_evidence,
+    derive_confidence,
+)
+from gittime_core.github import InvalidGitHubUrl, github_file_change_url, parse_public_github_url
 from gittime_core.models import (
     Commit,
     CommitParent,
+    FileChange,
     IngestionJob,
     Repository,
     RepositoryRef,
 )
+from gittime_core.pagination import CommitCursor, InvalidCommitCursor
 from gittime_core.schemas import (
+    CommitDetail,
     CommitPage,
     CommitRead,
     EngineProgress,
+    EvidenceRefRead,
+    FileChangeRead,
     IngestStatus,
     IntakeRequest,
     IntakeResult,
@@ -213,12 +231,16 @@ async def ingest_status(owner: str, name: str) -> IngestStatus:
 async def list_commits(
     owner: str,
     name: str,
-    limit: int = Query(default=200, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=500),
+    cursor: str = Query(default="", max_length=512),
     q: str = Query(default="", max_length=200),
     author: str = Query(default="", max_length=255),
 ) -> CommitPage:
     repository = await _public_repository(owner, name)
+    try:
+        decoded_cursor = CommitCursor.decode(cursor) if cursor else None
+    except InvalidCommitCursor as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     async for session in anonymous_session():
         base_conditions = (
             Commit.org_id == PUBLIC_ORG_ID,
@@ -236,8 +258,21 @@ async def list_commits(
             )
         if author:
             filtered_conditions.append(Commit.author_name == author)
+        if decoded_cursor is not None:
+            filtered_conditions.append(
+                or_(
+                    Commit.committed_at < decoded_cursor.committed_at,
+                    and_(
+                        Commit.committed_at == decoded_cursor.committed_at,
+                        Commit.oid > decoded_cursor.oid,
+                    ),
+                )
+            )
+        total_conditions = [condition for condition in filtered_conditions]
+        if decoded_cursor is not None:
+            total_conditions.pop()
         total = await session.scalar(
-            select(func.count()).select_from(Commit).where(*filtered_conditions)
+            select(func.count()).select_from(Commit).where(*total_conditions)
         )
         authors = list(
             (
@@ -249,15 +284,21 @@ async def list_commits(
                 )
             ).all()
         )
-        rows = (
+        rows_with_sentinel = (
             await session.scalars(
                 select(Commit)
                 .where(*filtered_conditions)
                 .order_by(Commit.committed_at.desc(), Commit.oid)
-                .offset(offset)
-                .limit(limit)
+                .limit(limit + 1)
             )
         ).all()
+        has_more = len(rows_with_sentinel) > limit
+        rows = rows_with_sentinel[:limit]
+        next_cursor = (
+            CommitCursor(committed_at=rows[-1].committed_at, oid=rows[-1].oid).encode()
+            if has_more and rows
+            else None
+        )
         oids = [row.oid for row in rows]
         parents: dict[str, list[str]] = {oid: [] for oid in oids}
         refs: dict[str, list[str]] = {oid: [] for oid in oids}
@@ -295,6 +336,8 @@ async def list_commits(
                 subject=row.subject,
                 parents=parents[row.oid],
                 refs=refs[row.oid],
+                is_merge=row.is_merge,
+                is_revert=row.is_revert,
             )
             for row in rows
         ]
@@ -303,6 +346,186 @@ async def list_commits(
             commits=commits,
             authors=authors,
             total=total or 0,
+            next_cursor=next_cursor,
             is_complete=latest_job is not None and latest_job.state == "ready",
+        )
+    raise RuntimeError("Session dependency did not yield")
+
+
+_COMMIT_OID = re.compile(r"^[0-9a-f]{7,40}$")
+
+
+def _file_change_read(
+    change: FileChange,
+    *,
+    owner: str,
+    name: str,
+    sha: str,
+    parent_sha: str | None,
+) -> FileChangeRead:
+    return FileChangeRead(
+        status=change.status,
+        old_path=change.old_path,
+        new_path=change.new_path,
+        additions=change.additions,
+        deletions=change.deletions,
+        similarity=change.similarity,
+        url=github_file_change_url(
+            owner=owner,
+            name=name,
+            sha=sha,
+            new_path=change.new_path,
+            old_path=change.old_path,
+            parent_sha=parent_sha,
+        ),
+    )
+
+
+@router.get(
+    "/repositories/{owner}/{name}/commits/{sha}",
+    response_model=CommitDetail,
+    tags=["history"],
+)
+async def read_commit(owner: str, name: str, sha: str) -> CommitDetail:
+    """Return one durable commit, its diff summary, and a quotation of its message.
+
+    The evidence id cites that quotation. This endpoint does not generate a rationale.
+    """
+    needle = sha.casefold()
+    if _COMMIT_OID.fullmatch(needle) is None:
+        raise HTTPException(status_code=422, detail="Commit identifier must be hexadecimal")
+    repository = await _public_repository(owner, name)
+    async for session in anonymous_session():
+        rows = (
+            await session.scalars(
+                select(Commit)
+                .where(
+                    Commit.org_id == PUBLIC_ORG_ID,
+                    Commit.repo_id == repository.id,
+                    Commit.oid.startswith(needle),
+                )
+                .order_by(Commit.oid)
+                .limit(2)
+            )
+        ).all()
+        if not rows:
+            raise HTTPException(status_code=404, detail="Commit is not in the durable record")
+        exact = next((item for item in rows if item.oid == needle), None)
+        if exact is None and len(rows) > 1:
+            raise HTTPException(
+                status_code=409,
+                detail="Commit prefix matches more than one durable commit",
+            )
+        row = exact or rows[0]
+        parents = [
+            parent
+            for (parent,) in await session.execute(
+                select(CommitParent.parent_oid)
+                .where(
+                    CommitParent.org_id == PUBLIC_ORG_ID,
+                    CommitParent.repo_id == repository.id,
+                    CommitParent.child_oid == row.oid,
+                )
+                .order_by(CommitParent.position)
+            )
+        ]
+        ref_names = [
+            ref_name
+            for (ref_name,) in await session.execute(
+                select(RepositoryRef.name)
+                .where(
+                    RepositoryRef.org_id == PUBLIC_ORG_ID,
+                    RepositoryRef.repo_id == repository.id,
+                    RepositoryRef.head_oid == row.oid,
+                )
+                .order_by(RepositoryRef.name)
+            )
+        ]
+        file_change_total = await session.scalar(
+            select(func.count())
+            .select_from(FileChange)
+            .where(
+                FileChange.org_id == PUBLIC_ORG_ID,
+                FileChange.repo_id == repository.id,
+                FileChange.commit_oid == row.oid,
+            )
+        )
+        changes = (
+            await session.scalars(
+                select(FileChange)
+                .where(
+                    FileChange.org_id == PUBLIC_ORG_ID,
+                    FileChange.repo_id == repository.id,
+                    FileChange.commit_oid == row.oid,
+                )
+                .order_by(
+                    FileChange.new_path.asc().nulls_last(),
+                    FileChange.old_path.asc().nulls_last(),
+                    FileChange.id,
+                )
+                .limit(COMMIT_FILE_CHANGE_LIMIT)
+            )
+        ).all()
+        parent_sha = parents[0] if parents else None
+        evidence = commit_message_evidence(
+            sha=row.oid,
+            subject=row.subject,
+            body=row.body,
+            owner=repository.owner,
+            name=repository.name,
+        )
+        boundary = EvidenceBoundary(
+            org_id=repository.org_id,
+            repository_id=repository.id,
+            visibility="public",
+        )
+        assert_evidence_boundary(
+            [evidence],
+            [EvidenceSource(evidence_id=evidence.id, boundary=boundary)],
+            expected=boundary,
+            owner=repository.owner,
+            name=repository.name,
+        )
+        body = row.body
+        body_truncated = len(body) > COMMIT_BODY_LIMIT
+        if body_truncated:
+            body = body[:COMMIT_BODY_LIMIT]
+        return CommitDetail(
+            repository=_identity(repository),
+            sha=row.oid,
+            authored_at=row.authored_at,
+            committed_at=row.committed_at,
+            author_name=row.author_name,
+            subject=row.subject,
+            body=body,
+            body_truncated=body_truncated,
+            parents=parents,
+            refs=ref_names,
+            is_merge=row.is_merge,
+            is_revert=row.is_revert,
+            reachable=row.reachable,
+            file_changes=[
+                _file_change_read(
+                    change,
+                    owner=repository.owner,
+                    name=repository.name,
+                    sha=row.oid,
+                    parent_sha=parent_sha,
+                )
+                for change in changes
+            ],
+            file_change_total=file_change_total or 0,
+            evidence=[
+                EvidenceRefRead(
+                    id=evidence.id,
+                    kind=evidence.kind,
+                    locator=evidence.locator,
+                    excerpt=evidence.excerpt,
+                    excerpt_hash=evidence.excerpt_hash,
+                    weight=evidence.weight,
+                    url=evidence.url,
+                )
+            ],
+            evidence_confidence=derive_confidence([evidence]),
         )
     raise RuntimeError("Session dependency did not yield")

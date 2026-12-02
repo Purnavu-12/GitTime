@@ -19,7 +19,8 @@ merely discouraged.
 
 > **Status: P0 foundation implemented.** The first vertical slice accepts a public GitHub URL,
 > creates a resumable E1 ingestion job, persists git facts behind row-level security, and exposes
-> an accessible commit timeline. Symbol analysis and AI reasoning are deliberately next, not
+> an accessible commit timeline. Selecting a commit quotes its message under an evidence id and
+> lists the files the diff touched. Symbol analysis and AI reasoning are deliberately next, not
 > simulated.
 
 ## How it works

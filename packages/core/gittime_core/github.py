@@ -1,6 +1,6 @@
 import re
 from dataclasses import dataclass
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 _GITHUB_PART = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,98}[A-Za-z0-9])?$")
 
@@ -47,3 +47,34 @@ def parse_public_github_url(value: str) -> GitHubRepositoryRef:
     ):
         raise InvalidGitHubUrl("The repository owner or name is invalid")
     return GitHubRepositoryRef(owner=owner, name=name)
+
+
+def github_commit_url(owner: str, name: str, sha: str) -> str:
+    return (
+        f"https://github.com/{quote(owner, safe='')}/{quote(name, safe='')}"
+        f"/commit/{quote(sha, safe='')}"
+    )
+
+
+def github_blob_url(owner: str, name: str, sha: str, path: str) -> str:
+    return (
+        f"https://github.com/{quote(owner, safe='')}/{quote(name, safe='')}"
+        f"/blob/{quote(sha, safe='')}/{quote(path, safe='/')}"
+    )
+
+
+def github_file_change_url(
+    *,
+    owner: str,
+    name: str,
+    sha: str,
+    new_path: str | None,
+    old_path: str | None,
+    parent_sha: str | None,
+) -> str:
+    """Link a diff entry to the blob that still exists, or to the commit."""
+    if new_path:
+        return github_blob_url(owner, name, sha, new_path)
+    if old_path and parent_sha:
+        return github_blob_url(owner, name, parent_sha, old_path)
+    return github_commit_url(owner, name, sha)

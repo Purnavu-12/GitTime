@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { RepositoryIntake } from "@/components/repository-intake";
 import { StatusPill } from "@/components/status-pill";
 
 const facts = [
-  ["Commit facts", "Authors, timestamps, parents, refs, and messages stay traceable to git."],
+  ["Commit facts", "Messages, parents, and the files a diff touched stay traceable to git."],
   ["Partial by design", "Browse durable commits while the rest of a large repository is still ingesting."],
   ["Deep links", "Search, author filters, and commit selection live in the URL and survive sharing."],
 ] as const;
@@ -32,28 +31,23 @@ function HomePage() {
           <div className="mt-10 max-w-3xl"><RepositoryIntake /></div>
         </div>
 
-        <aside className="rounded-panel border border-border-subtle bg-surface-1 p-5 shadow-soft" aria-label="Timeline preview">
-          <div className="flex items-center justify-between border-b border-border-subtle pb-4">
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-text-tertiary">Latest history</p>
-              <p className="mt-1 font-medium">gittime / gittime</p>
-            </div>
-            <span className="size-2 rounded-chip bg-success" aria-label="Repository ready" />
+        <aside className="rounded-panel border border-border-subtle bg-surface-1 p-5 shadow-soft" aria-label="What a selected commit shows">
+          <div className="border-b border-border-subtle pb-4">
+            <p className="text-[11px] uppercase tracking-wider text-text-tertiary">Selected commit</p>
+            <p className="mt-1 font-medium">Facts, not a story</p>
           </div>
-          <ol className="mt-2">
+          <ol className="mt-4 space-y-4">
             {[
-              ["9f42d7c", "Define public ingestion contract", "2m"],
-              ["10e2f81", "Document repository boundaries", "1h"],
-              ["a4c9137", "Specify accessible timeline", "3h"],
-            ].map(([sha, subject, age]) => (
-              <li key={sha} className="grid grid-cols-[4.5rem_1fr_auto] gap-3 border-b border-border-subtle py-3 last:border-0">
-                <code className="text-[12px] text-accent">{sha}</code>
-                <span className="truncate text-[13px] text-text-secondary">{subject}</span>
-                <span className="numeric text-[11px] text-text-tertiary">{age}</span>
+              ["Quotation", "The commit message is shown as what someone wrote, with a link to the commit."],
+              ["Ancestry", "Parent links stay in the URL, including commits outside the current page."],
+              ["Diff", "Files touched by the change are listed from the stored git diff. No reason is inferred."],
+            ].map(([title, description]) => (
+              <li key={title}>
+                <p className="text-[13px] font-medium">{title}</p>
+                <p className="mt-1 text-[13px] leading-[20px] text-text-secondary">{description}</p>
               </li>
             ))}
           </ol>
-          <Link href="/r/Purnavu-12/GitTime/timeline" className="mt-4 inline-flex rounded-control text-[13px] font-medium text-text-primary underline decoration-border-strong underline-offset-4 hover:decoration-accent">Open the curated preview</Link>
         </aside>
       </section>
 
