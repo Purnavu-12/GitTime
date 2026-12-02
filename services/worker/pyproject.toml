@@ -1,0 +1,22 @@
+[project]
+name = "gittime-worker"
+version = "0.1.0"
+description = "GitTime resumable ingestion worker"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "gittime-core",
+  "gittime-e1",
+  "redis>=6.4.0",
+  "rq>=3.0.1",
+]
+
+[tool.uv.sources]
+gittime-core = { workspace = true }
+gittime-e1 = { workspace = true }
+
+[build-system]
+requires = ["hatchling>=1.28.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["gittime_worker"]

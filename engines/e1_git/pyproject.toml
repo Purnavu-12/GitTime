@@ -1,0 +1,18 @@
+[project]
+name = "gittime-e1"
+version = "0.1.0"
+description = "GitTime git fact ingestion and deterministic history walk"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "pygit2>=1.21.0",
+]
+
+[project.scripts]
+gittime-e1 = "gittime_e1.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.28.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["gittime_e1"]

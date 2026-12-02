@@ -1,0 +1,16 @@
+{
+  "name": "gittime",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@gittime/web",
+    "lint": "npm run lint --workspace=@gittime/web",
+    "typecheck": "npm run typecheck --workspace=@gittime/web"
+  }
+}
