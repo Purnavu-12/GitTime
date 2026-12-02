@@ -190,6 +190,9 @@ async def _public_repository(owner: str, name: str) -> Repository:
         )
         if repository is None:
             raise HTTPException(status_code=404, detail="Public repository not found")
+        # Returning here closes the session generator early, which rolls the transaction back and
+        # expires every attached instance. Detach first so callers can still read its columns.
+        session.expunge(repository)
         return repository
     raise RuntimeError("Session dependency did not yield")
 
