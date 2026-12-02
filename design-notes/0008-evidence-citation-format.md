@@ -199,3 +199,15 @@ is on screen — the coupling that makes the Symbol Biography evidence rail work
 - **Model-declared confidence.** Unreliable, and it lets the model's fluency set the user's trust.
 - **Paragraph-level citation.** Lets one strong reference carry three unsupported sentences.
 - **Including `url` in the cache key.** Would invalidate the corpus on a cosmetic URL change.
+
+## What is in code
+
+The citation types, provenance-boundary validator, excerpt hash, evidence hash, confidence ladder,
+and per-sentence validator live in `packages/core/gittime_core/evidence.py`. The commit read API
+mints one `commit` ref, `e1`, whose excerpt is the stored message. The timeline renders that ref
+with `<EvidenceChip>`; the chip opens a keyboard-accessible detail dialog, and the evidence rail
+lists file changes as observed diff facts.
+
+Not built yet: render-time re-read of git objects, diff-hunk excerpts, rationale generation, and
+the rule that drops uncited model sentences in a live prompt. Status stays `accepted` until those
+exist. A quotation of a commit message is not a rationale, and the UI says so.

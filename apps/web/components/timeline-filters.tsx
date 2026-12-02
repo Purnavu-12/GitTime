@@ -1,11 +1,12 @@
 import Link from "next/link";
 
-export function TimelineFilters({ q, author, authors, basePath }: { q: string; author: string; authors: string[]; basePath: string }) {
+export function TimelineFilters({ q, author, selected, authors, basePath }: { q: string; author: string; selected: string; authors: string[]; basePath: string }) {
   return (
     <form method="get" action={basePath} className="grid gap-3 rounded-panel border border-border-subtle bg-surface-1 p-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]" role="search">
       <div>
         <label htmlFor="q" className="sr-only">Search commit subjects and SHAs</label>
         <input id="q" name="q" defaultValue={q} placeholder="Search subject or SHA…" className="h-10 w-full rounded-card border border-border-strong bg-surface-0 px-3 text-[13px] text-text-primary placeholder:text-text-tertiary focus:border-accent focus:outline-none" />
+        {selected ? <input type="hidden" name="selected" value={selected} /> : null}
       </div>
       <div>
         <label htmlFor="author" className="sr-only">Filter by author</label>

@@ -1,4 +1,4 @@
-import type { CommitPage, IngestStatus } from "@/lib/types";
+import type { Commit, CommitDetail, CommitLookup, CommitPage, IngestStatus } from "@/lib/types";
 
 const previewCommits = [
   {
@@ -9,6 +9,8 @@ const previewCommits = [
     subject: "Define the public ingestion implementation contract",
     parents: ["10e2f8152f8dd85f214499da90e3cf4ba9435e6a"],
     refs: ["HEAD", "main"],
+    isMerge: false,
+    isRevert: false,
   },
   {
     sha: "10e2f8152f8dd85f214499da90e3cf4ba9435e6a",
@@ -18,6 +20,8 @@ const previewCommits = [
     subject: "Document public-first repository boundaries",
     parents: ["a4c9137a84c3f475bc76a45c9cdab59a04288cca"],
     refs: [],
+    isMerge: false,
+    isRevert: false,
   },
   {
     sha: "a4c9137a84c3f475bc76a45c9cdab59a04288cca",
@@ -94,4 +98,40 @@ export function getPreviewIngest(owner: string, name: string): IngestStatus {
     source: "preview",
     updatedAt: "2026-12-02T16:45:00Z",
   };
+}
+
+
+function previewDetail(owner: string, name: string, commit: Commit): CommitDetail {
+  return {
+    repository: { owner, name, defaultBranch: "main", visibility: "public" },
+    sha: commit.sha,
+    authoredAt: commit.authoredAt,
+    committedAt: commit.committedAt ?? commit.authoredAt,
+    authorName: commit.authorName,
+    subject: commit.subject,
+    body: "",
+    bodyTruncated: false,
+    parents: commit.parents,
+    refs: commit.refs,
+    isMerge: commit.isMerge ?? false,
+    isRevert: commit.isRevert ?? false,
+    reachable: true,
+    fileChanges: [],
+    fileChangeTotal: 0,
+    evidence: [],
+    evidenceConfidence: "low",
+    source: "preview",
+  };
+}
+
+export function getPreviewCommit(owner: string, name: string, sha: string): CommitLookup {
+  const needle = sha.toLowerCase();
+  if (!/^[0-9a-f]{7,40}$/.test(needle)) return { status: "invalid" };
+  const matches = previewCommits.filter((commit) => commit.sha.startsWith(needle));
+  if (matches.length === 0) return { status: "missing" };
+  const exact = matches.find((commit) => commit.sha === needle);
+  if (!exact && matches.length > 1) return { status: "ambiguous" };
+  const commit = exact ?? matches[0];
+  if (!commit) return { status: "missing" };
+  return { status: "found", detail: previewDetail(owner, name, commit) };
 }
