@@ -1,0 +1,43 @@
+[project]
+name = "gittime-workspace"
+version = "0.1.0"
+requires-python = ">=3.12,<3.14"
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+  "apps/api",
+  "engines/e1_git",
+  "packages/core",
+  "services/worker",
+]
+
+[dependency-groups]
+dev = [
+  "alembic>=1.20.1",
+  "mypy>=1.19.1",
+  "ruff>=0.14.10",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["apps/api", "engines/e1_git", "packages/core", "services/worker"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["gittime_api", "gittime_core", "gittime_e1", "gittime_worker"]
+mypy_path = [
+  "apps/api",
+  "engines/e1_git",
+  "packages/core",
+  "services/worker",
+]
+plugins = ["pydantic.mypy"]

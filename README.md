@@ -17,15 +17,58 @@ hunks, doc lines. A claim without evidence is treated as a bug, not a feature, a
 layer is built so that fabricating a commit reference is structurally impossible rather than
 merely discouraged.
 
-> **Status: design phase.** No application code yet. The repository holds the design record and
-> context scaffolding described below.
+> **Status: P0 foundation implemented.** The first vertical slice accepts a public GitHub URL,
+> creates a resumable E1 ingestion job, persists git facts behind row-level security, and exposes
+> an accessible commit timeline. Symbol analysis and AI reasoning are deliberately next, not
+> simulated.
 
-## How it will work
+## How it works
 
-Paste a public GitHub URL, paste your own model API key, and GitTime analyses the repository.
-There is no billing — inference runs on your key. Everything derived from git and code structure
-(timeline, architecture map, blast radius, hotspots, ownership, coupling) works without a key at
-all; only the generated prose needs one.
+The current slice takes a public GitHub URL and reconstructs the durable git record without a model
+key: commits, parent edges, refs, author identities, renames, and file changes. Records become
+browsable in the timeline after each durable batch instead of waiting for a full ingest.
+
+The later reasoning slice asks for the user's own model API key. There is no billing — inference
+runs on that key. Git- and structure-derived features continue to work with no key; only generated
+prose requires one.
+
+## Run it locally
+
+Requirements: Python 3.12, Node 22, uv, npm, and Docker Compose.
+
+```bash
+cp .env.example .env
+make install
+make infra-up
+make migrate
+```
+
+Then run these in separate terminals:
+
+```bash
+make api
+make worker
+make scheduler
+make web
+```
+
+Open `http://localhost:3000`. For an E1 smoke run that does not need Postgres or Redis:
+
+```bash
+make ingest REPO=https://github.com/owner/repository
+```
+
+Before a pull request:
+
+```bash
+make lint
+make build
+make context-lint
+```
+
+The development sandbox used to author this slice had no working container runtime, so local
+validation rendered the migration in Alembic offline mode. CI starts PostgreSQL, migrates up,
+checks forced RLS, role grants and cross-tenant foreign keys, migrates down, then migrates up again.
 
 ## Start here
 
@@ -33,7 +76,7 @@ all; only the generated prose needs one.
 |---|---|
 | [`AGENT.md`](AGENT.md) | conventions, architecture, commands, and fifteen invariants — read this first |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | how to make a change here |
-| [`design-notes/`](design-notes/README.md) | twelve notes, indexed, with a map of how they interlock |
+| [`design-notes/`](design-notes/README.md) | thirteen notes, indexed, with a map of how they interlock |
 | [`math/`](math/README.md) | a derivation for every number the product displays |
 | [`prior-art/`](prior-art/README.md) | competitive matrix, dependency licences, research to read |
 | [`memory/state.md`](memory/state.md) | where the project stands right now |
@@ -54,11 +97,19 @@ all; only the generated prose needs one.
 | [0010](design-notes/0010-undocumented-decision-detection.md) | Undocumented-decision detection | the differentiating feature |
 | [0011](design-notes/0011-public-first-p0.md) | Public repositories first | P0 scope and the shared corpus |
 | [0012](design-notes/0012-language-tiers.md) | Language tiers | TS/JS + Python tier 1, and honest degradation |
+| [0013](design-notes/0013-p0-implementation-contract.md) | P0 implementation contract | policy classes, anonymous RLS, the first vertical slice |
 
 ## Repository layout
 
 ```
 AGENT.md                  team conventions, architecture, invariants, how-to
+apps/web/                 Next.js product surface and accessible timeline
+apps/api/                 FastAPI intake, progress, and history read API
+engines/e1_git/           deterministic pygit2 fact extraction
+packages/core/            shared settings, schema contracts, and SQLAlchemy model
+services/worker/          resumable RQ ingestion and visibility lifecycle
+infra/migrations/         frozen schema and row-level security policies
+scripts/                   context and design-system lint
 AGENT.local.example.md    template for personal overrides (AGENT.local.md is gitignored)
 IDENTITY.md               agent persona — "The Archaeologist"
 USER.example.md           template for personal preferences (USER.md is gitignored)

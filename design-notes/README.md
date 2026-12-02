@@ -33,9 +33,10 @@ index.
 | [0010](0010-undocumented-decision-detection.md) | Undocumented-decision detection | accepted (scoring provisional) | the differentiating feature; signals, ranking, ADR drafting, labelled validation |
 | [0011](0011-public-first-p0.md) | Public repositories first | accepted | shared public corpus, abuse controls, visibility-drift purge |
 | [0012](0012-language-tiers.md) | Language tiers | accepted | TS/JS + Python tier 1, what tiers 2 and 3 mean, exclusions, surfacing the tier |
+| [0013](0013-p0-implementation-contract.md) | P0 implementation contract | accepted | table policy classes, anonymous RLS, E1 fact/derived split, purge exception, first vertical slice |
 
 Numbers are assigned on writing and never reused. The design queue is currently empty — everything
-on the critical path through P3 is recorded.
+on the critical path through the first implementation slice is recorded.
 
 ## How they interlock
 

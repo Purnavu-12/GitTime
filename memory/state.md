@@ -1,66 +1,100 @@
 # Project state
 
 Last updated: 2026-12-02
-Phase: **pre-P0 — documentation complete, no code written**
+Phase: **P0 foundation — first vertical slice implemented and locally verified**
 
-## Where we are
+## What exists
 
-Twelve design notes, nine math derivations, ten prior-art entries, and the full context scaffold.
-No application code, no migrations, no CI.
+The repository now implements the first real path through the product:
 
-The design queue is empty: every question on the critical path through P3 (Decision Ledger) is
-recorded, and `memory/decisions-pending.md` has been drained. The next design notes get written
-when their question becomes live, not in advance.
+```text
+public GitHub URL
+  → immutable GitHub repository + head identity
+  → deduplicated, resumable RQ ingestion job
+  → deterministic pygit2 E1 walk
+  → Postgres facts protected by forced RLS and tenant-safe foreign keys
+  → FastAPI progress / commit read models
+  → high-end no-key landing page and accessible timeline table
+```
 
-## Settled
+The implementation lives in `apps/web`, `apps/api`, `engines/e1_git`, `packages/core`,
+`services/worker`, and `infra/migrations`. Design note 0013 records the implementation contract and
+resolves the data-policy contradictions found before scaffolding.
 
-| | |
-|---|---|
-| Product | multi-tenant SaaS; RLS and `org_id` from the first migration |
-| P0 scope | **public GitHub repositories only**; no install flow, auth-optional browsing |
-| Inference | **bring your own API key** — no cost model, no budget caps, no billing |
-| Trackers | GitHub only in v1, behind an interface |
-| Languages | tier-1 TypeScript/JavaScript + Python; tier-3 (git-only) is a supported state, not a failure |
-| Hero page | Symbol Biography |
-| Frontend | Next.js + Tailwind v4 OKLCH + shadcn; Sigma.js for the map, custom Canvas2D for the DAG; Cosmograph rejected on licence |
-| Storage | Postgres + pgvector, recursive CTEs, no graph DB — decided on tenancy grounds |
-| Evidence | the model cites retrieval-assigned ids and never authors one; confidence is computed |
-| Identity | symbol matching optimises precision; zero false merges is the gate |
+## Security properties now represented in code
 
-## What is deliberately unbuilt
+- API, ingestion, and migration use separate PostgreSQL roles and DSNs. Runtime roles are not
+  superusers and cannot bypass RLS.
+- Write authorization is based on database-role membership (`pg_has_role`), not on a caller-set
+  session variable.
+- Every repository child foreign key carries `(org_id, repo_id)` so cross-tenant references fail at
+  the constraint.
+- Public read policies apply only to corpus tables. Actor aliases, checkpoints, purge tombstones,
+  and raw operational details are not public.
+- Request tenant context is transaction-local, so pooled connections cannot retain it.
+- Public-to-private drift is checked daily by RQ cron. Purge writes a tombstone then cascades facts.
+- API keys are not accepted yet. The redacted type exists, but custody does not enter the system
+  before a reasoning feature can use the credential.
 
-GitHub App installation, secret scrubbing (written but inert until private repos), seats and
-billing, webhook sync, eras and narrative generation, any tracker but GitHub, managed inference.
+## Ingestion properties now represented in code
 
-## Blockers
+- Intake resolves the default branch to an immutable commit SHA before creating a job.
+- Repeated intake deduplicates by repository, requested SHA, and engine version.
+- Failed jobs are retried under the same database job id, so their checkpoint remains connected.
+- Batches are 500 commits. File-change ids are deterministic, making replay idempotent.
+- Retry consumes the durable checkpoint instead of walking already committed batches again.
+- New heads mark previous commits unreachable; the completed walk marks the current graph reachable.
+- Refs are replaced at job start, so a partial or failed ingest does not retain stale labels.
+- Annotated tags peel to commits. Author time and commit time remain separate; timeline sorting and
+  display both use commit time, with authored time available as context.
 
-None technical. Three judgement calls are listed in `decisions-pending.md` under *Open*, and only
-one of them gates work: which repos form the showcase allowlist, since under BYOK they are the only
-way a visitor can evaluate the product before handing over a key.
+## Product surface now represented in code
+
+- Dark-first OKLCH token system, no raw hex colours, reduced-motion support.
+- Public-repository landing form with strict GitHub URL validation and no API-key field.
+- Three-pane repository shell, ingest progress, honest partial states, evidence rail.
+- Semantic commit table, URL-owned filters/selection, J/K navigation, copyable SHAs, ancestry links.
+- Server-side subject/SHA/author filtering rather than filtering only the first fetched page.
+- Preview data is explicit. A configured production API failure reaches the error boundary and is
+  never silently replaced by synthetic facts.
+
+## Validation completed
+
+- `make lint` — Ruff, formatting, strict mypy, design-token lint, ESLint, strict TypeScript: pass.
+- `make build` — Next.js 16 production build: pass; four routes generated.
+- `make context-lint` — 13 notes indexed and 11 documented commands present: pass.
+- E1 smoke walk over this repository: 4 commits, 6 refs, 2 actors, 63 file changes: pass.
+- FastAPI and RQ cron imports: pass.
+- Alembic offline render: pass, with 12 forced-RLS tables and 26 role-membership checks.
+- `git diff --check`: pass.
+
+The authoring sandbox has no working container runtime, so the online PostgreSQL migration cannot be
+run locally. CI starts pgvector/Postgres, migrates up, runs `scripts/security_smoke.py` against real
+roles and RLS, migrates down, then migrates up again.
+
+## What remains deliberately unbuilt
+
+- E2 symbols and the 30-refactoring fixture repository
+- Symbol Biography, the hero page
+- GitHub issues / PRs / review ingestion
+- E7 embeddings and E8 evidence-constrained reasoning
+- API-key acceptance and envelope-encrypted storage
+- Canvas commit lanes (the accessible table is permanent, not a placeholder)
+- Dependency snapshots, blast radius, calibrated scores
+- Private repositories, GitHub App installation, seats, billing
+
+All `math/` values remain uncalibrated. The UI must not display numeric risk or impact scores.
 
 ## Next actions
 
-1. **Scaffold the monorepo** per `AGENT.md` §4. First migration carries `org_id` + RLS on every
-   table, the `PUBLIC_ORG` sentinel, and the two-org negative test.
-2. **Build E1** (git archaeologist, pygit2) and ingest a 50k-commit public repo. Record per-engine
-   timings — they decide whether the `0007` caps are right and whether `0006`'s 250-commit snapshot
-   cadence is affordable.
-3. **Build the `0004` fixture repository** — 30 known refactorings — *before* E2. Start with the
-   name-swap case, which is the one that breaks naive implementations.
-4. **Build E2** against it. Gate: zero false merges.
-5. **Benchmark `0005`** before any P2 work: 6-hop reverse reachability under 500ms p95, with the
-   reverse index in place.
-6. Only then start the Symbol Biography UI.
+1. Merge the P0 foundation branch and let CI exercise real Postgres role/RLS behavior.
+2. Build the `0004` fixture repository with the name-swap adversarial case first.
+3. Implement E2 for TypeScript/JavaScript and Python against the zero-false-merge gate.
+4. Ingest one pinned ~50k-commit public repository and record time, peak RSS, DB size, API calls,
+   and file-change throughput. Use the result to revisit caps and snapshot cadence.
+5. Implement the evidence wire format (`0008`) and only then begin the Symbol Biography UI.
 
-Calibration work (every `math/` note is uncalibrated) unblocks itself once step 2 gives us ingested
-repos. None of those formulas should be displayed as a number before then — rankings only.
+## Open decisions
 
-## Notes for whoever picks this up
-
-Build order is riskiest-first on purpose. The temptation is to build the hero page early because it
-demos well, but it is only as good as E2's matching, and a biography that silently merges two
-unrelated functions is worse than no page — the user cannot tell it is wrong.
-
-Two commitments that are easy to defer and should not be: the daily visibility sweep (`0011`),
-which purges repos that went private, and the redacted key type (`0007`), which has to exist before
-the first key is ever accepted rather than after the first leak.
+See `memory/decisions-pending.md`. Showcase repositories and the repository licence are the two
+product calls that matter before a public launch; neither blocks E2.
