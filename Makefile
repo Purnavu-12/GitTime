@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help install infra-up infra-down api worker scheduler web migrate downgrade lint build context-lint ingest
+.PHONY: help install infra-up infra-down api worker scheduler web migrate downgrade lint test build context-lint ingest
 
 help:
 	@printf '%s\n' 'GitTime commands' '' \
@@ -13,6 +13,7 @@ help:
 	  '  make scheduler     Schedule the daily visibility sweep (foreground)' \
 	  '  make web           Run the web app (foreground)' \
 	  '  make lint          Lint and type-check Python and TypeScript' \
+	  '  make test          Run deterministic engine validation suites' \
 	  '  make build         Build the production web app' \
 	  '  make context-lint  Validate the project context documents' \
 	  '  make ingest REPO=… Inspect a repository through E1 without persistence'
@@ -46,8 +47,8 @@ downgrade:
 	uv run alembic -c infra/alembic.ini downgrade -1
 
 lint:
-	uv run ruff check apps/api engines/e1_git packages/core services/worker infra/migrations scripts
-	uv run ruff format --check apps/api engines/e1_git packages/core services/worker infra/migrations scripts
+	uv run ruff check apps/api engines/e1_git engines/e2_symbols packages/core services/worker infra/migrations scripts
+	uv run ruff format --check apps/api engines/e1_git engines/e2_symbols packages/core services/worker infra/migrations scripts
 	uv run mypy
 	uv run python scripts/design_lint.py
 	npm run lint
@@ -55,6 +56,9 @@ lint:
 
 build:
 	npm run build
+
+test:
+	uv run pytest engines/e2_symbols/tests -q
 
 context-lint:
 	uv run python scripts/context_lint.py

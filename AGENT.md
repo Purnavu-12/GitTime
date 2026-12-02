@@ -89,7 +89,7 @@ packages/core     settings, API contracts, SQLAlchemy schema, RLS session contex
 packages/schema   planned: generated TypeScript contracts from Pydantic/OpenAPI
 engines/
   e1_git          commit DAG, renames, reverts, churn, identity coalescing   (pygit2)
-  e2_symbols      tree-sitter parse, SymbolVersion, identity-across-time
+  e2_symbols      standalone TS/JS/Python parsing + conservative identity matching (tree-sitter)
   e3_links        issue/PR linking, explicit then fuzzy
   e4_docs         doc/ADR classification, versioning, coverage
   e5_graph        dependency edges, snapshot cadence
@@ -118,12 +118,13 @@ make scheduler        # schedule the daily public-visibility sweep
 make web              # run Next.js locally
 make ingest REPO=…    # inspect a repository through E1 without persistence
 make lint             # ruff + mypy + eslint + tsc + design-lint
+make test             # deterministic engine fixtures; zero false merges is a hard gate
 make build            # production-build the web application
 make context-lint     # verify this file and design-notes have not rotted
 ```
 
-`test`, `test-evals`, and `reindex` are introduced with their implementing slices. Do not add
-placeholder commands that report success without exercising anything.
+`test-evals` and `reindex` are introduced with their implementing slices. Do not add placeholder
+commands that report success without exercising anything.
 
 ## 6. Conventions
 

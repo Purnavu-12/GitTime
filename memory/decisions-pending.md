@@ -18,6 +18,7 @@ Each entry: what was decided, when, by whom, and which design note should absorb
 | 2026-12-02 | The model may only cite retrieval-assigned `eN` ids | Kiro | 0008, invariant #1 | ✅ |
 | 2026-12-02 | Confidence computed from evidence, never self-reported | Kiro | 0008 | ✅ |
 | 2026-12-02 | Symbol identity: precision over recall, zero false merges | Kiro | 0004, invariant #12 | ✅ |
+| 2026-12-02 | E2 exact-body matching is commit-wide and precedes every name-based rule; tied candidates split | Kiro | 0004 matching cascade, math/symbol-identity.md | ✅ |
 | 2026-12-02 | Daily visibility sweep purges repos gone private, within 24h | Kiro | 0011 | ✅ |
 | 2026-12-02 | Public-repo rationales shared via `PUBLIC_ORG`, with disclosed consent and an opt-out | Kiro | 0011, 0007 | ✅ |
 | 2026-12-02 | No user-supplied model endpoint URLs (SSRF) | Kiro | 0007, AGENT.md §8 | ✅ |

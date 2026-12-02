@@ -50,6 +50,10 @@ resolves the data-policy contradictions found before scaffolding.
 
 ## Product surface now represented in code
 
+- **E2 symbol identity (standalone engine).** Exact body matching runs commit-wide before any
+  name-based rule; only unique reciprocal candidates continue. Python, JavaScript, TypeScript and
+  TSX parsing produces deterministic signatures, token-body hashes, 5-gram shingles and 64-value
+  MinHash sketches. Ambiguity splits rather than guesses.
 - Dark-first OKLCH token system, no raw hex colours, reduced-motion support.
 - Public-repository landing form with strict GitHub URL validation and no API-key field.
 - Three-pane repository shell, ingest progress, honest partial states, evidence rail.
@@ -64,6 +68,11 @@ resolves the data-policy contradictions found before scaffolding.
 - `make build` — Next.js 16 production build: pass; four routes generated.
 - `make context-lint` — 13 notes indexed and 11 documented commands present: pass.
 - E1 smoke walk over this repository: 4 commits, 6 refs, 2 actors, 63 file changes: pass.
+- E2 standalone adversarial suite: 35 checks across Python, JavaScript, TypeScript and TSX: pass.
+  This is a source-transition regression core, not yet the complete hand-built git fixture history.
+  It covers name swaps, same-name and similar-name replacements, copied-body and cross-kind guards,
+  owner scope, reciprocal ambiguity, rename+edit, formatting/docstring stability, tiny-body guards,
+  damaged parses and declaration exclusions.
 - FastAPI and RQ cron imports: pass.
 - Alembic offline render: pass, with 12 forced-RLS tables and 26 role-membership checks.
 - `git diff --check`: pass.
@@ -74,7 +83,8 @@ roles and RLS, migrates down, then migrates up again.
 
 ## What remains deliberately unbuilt
 
-- E2 symbols and the 30-refactoring fixture repository
+- E2 persistence and E1 changed-blob/hunk integration
+- the remainder of the full 30-refactoring-per-language calibration corpus
 - Symbol Biography, the hero page
 - GitHub issues / PRs / review ingestion
 - E7 embeddings and E8 evidence-constrained reasoning
@@ -88,8 +98,9 @@ All `math/` values remain uncalibrated. The UI must not display numeric risk or 
 ## Next actions
 
 1. Merge the P0 foundation branch and let CI exercise real Postgres role/RLS behavior.
-2. Build the `0004` fixture repository with the name-swap adversarial case first.
-3. Implement E2 for TypeScript/JavaScript and Python against the zero-false-merge gate.
+2. Expand the E2 suite from the current adversarial core to the complete 30 transitions per
+   language, then sweep thresholds and record the nearest false-merge margin.
+3. Integrate E1 changed blobs, persisted hunks and rename chains into forward E2 processing.
 4. Ingest one pinned ~50k-commit public repository and record time, peak RSS, DB size, API calls,
    and file-change throughput. Use the result to revisit caps and snapshot cadence.
 5. Implement the evidence wire format (`0008`) and only then begin the Symbol Biography UI.

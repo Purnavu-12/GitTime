@@ -43,7 +43,10 @@ Symbol Biography is the hero page.
 | Library | Licence | Verdict |
 |---|---|---|
 | Sigma.js, Graphology | MIT | ✅ adopted for the architecture map |
-| tree-sitter + grammars | MIT (grammars vary — check each) | ✅ check per grammar at adoption |
+| tree-sitter Python bindings 0.27.0 | MIT | ✅ adopted for E2; [official licence](https://github.com/tree-sitter/tree-sitter/blob/master/LICENSE) |
+| tree-sitter-python 0.25.0 | MIT | ✅ adopted for E2; [official licence](https://github.com/tree-sitter/tree-sitter-python/blob/master/LICENSE) |
+| tree-sitter-javascript 0.25.0 | MIT | ✅ adopted for E2; [official licence](https://github.com/tree-sitter/tree-sitter-javascript/blob/master/LICENSE) |
+| tree-sitter-typescript 0.23.2 | MIT | ✅ adopted for E2; [official licence](https://github.com/tree-sitter/tree-sitter-typescript/blob/master/LICENSE) |
 | pygit2 / libgit2 | GPL-2.0 **with linking exception** | ✅ usable; the exception is the reason |
 | Motion (`motion/react`) | MIT | ✅ |
 | shadcn/ui | MIT, source-owned | ✅ |
@@ -84,3 +87,5 @@ nice-to-have: `szz.md` before E6, `logical-coupling.md` before the blast-radius 
 - Change-impact prediction literature — the honest accuracy ceiling for the Impact page. Needed
   before we put a number on a risk score.
 - A paper note on era / narrative segmentation, when P4 becomes live.
+
+*External source content in this research index is paraphrased for compliance with licensing restrictions.*

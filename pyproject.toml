@@ -10,6 +10,7 @@ package = false
 members = [
   "apps/api",
   "engines/e1_git",
+  "engines/e2_symbols",
   "packages/core",
   "services/worker",
 ]
@@ -18,13 +19,14 @@ members = [
 dev = [
   "alembic>=1.20.1",
   "mypy>=1.19.1",
+  "pytest>=9.2.0",
   "ruff>=0.14.10",
 ]
 
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["apps/api", "engines/e1_git", "packages/core", "services/worker"]
+src = ["apps/api", "engines/e1_git", "engines/e2_symbols", "packages/core", "services/worker"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S"]
@@ -33,10 +35,11 @@ ignore = ["S101"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["gittime_api", "gittime_core", "gittime_e1", "gittime_worker"]
+packages = ["gittime_api", "gittime_core", "gittime_e1", "gittime_e2", "gittime_worker"]
 mypy_path = [
   "apps/api",
   "engines/e1_git",
+  "engines/e2_symbols",
   "packages/core",
   "services/worker",
 ]
