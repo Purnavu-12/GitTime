@@ -1,0 +1,47 @@
+# Personal context files (templates are tracked)
+AGENT.local.md
+USER.md
+memory/sessions/
+memory/scratch/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+*.egg-info/
+
+# Node
+node_modules/
+.next/
+out/
+.turbo/
+coverage/
+*.tsbuildinfo
+storybook-static/
+playwright-report/
+test-results/
+
+# Local data
+/data/
+/scratch/
+*.duckdb
+*.parquet
+*.sqlite
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
