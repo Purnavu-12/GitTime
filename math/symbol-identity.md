@@ -42,9 +42,11 @@ rewriting it.
 
 | Cascade step | Metric | Threshold | Basis |
 |---|---|---|---|
-| 4 — rename | Jaro-Winkler on name | **≥ 0.80** | separates `resolveToken`/`resolveAuthToken` (≈0.93) from `resolveToken`/`revokeToken` (≈0.74) |
-| 5 — rewrite in place | Jaccard on shingles | **≥ 0.60** | a rewrite retaining 60% of 5-grams is recognisably the same routine |
-| 6 — moved and edited | Jaccard on shingles | **≥ 0.75** | higher, because the file no longer corroborates |
+| exact-body phase | SHA-256 body hash | **unique reciprocal equality within the same language/kind**; changed name/path requires equal signature; cross-file identity requires path-chain evidence; same-file copies cannot steal identity while the original qualified name remains; bodies <12 tokens require unchanged path/name/signature | runs commit-wide before every name-based rule; copied bodies without independent corroboration never continue identity |
+| 2 — corroborated same-name edit | Jaccard on shingles | **≥ 0.60**, plus equal signature and kind | name/path alone is never identity evidence |
+| 3 — rename with edit | Jaro-Winkler + Jaccard | **name ≥ 0.80, body ≥ 0.30**, plus equal signature and kind | a similar name and arity without retained body evidence is a replacement, not a continuation |
+| 4 — rewrite in place | Jaccard on shingles | **≥ 0.60** | a rewrite retaining 60% of 5-grams is recognisably the same routine |
+| 5 — moved and edited | Jaccard on shingles | **≥ 0.75** | higher, because the file no longer corroborates |
 | soft link | Jaccard on shingles | **≥ 0.40** | below this we assert nothing |
 | MinHash screen | estimated Jaccard | **≥ 0.30** | recall-oriented pre-filter; exact Jaccard decides |
 | extraction | removed-token overlap | **≥ 0.70** of the new symbol's tokens | distinguishes extraction from coincidence |
@@ -60,8 +62,8 @@ same language (`if ( x == null )` appears everywhere). Over 7-grams because shor
 too few shingles to compare. 5 is the usual compromise and is itself a calibration target.
 
 Short-body guard: symbols with fewer than 12 tokens produce unstable Jaccard — a 3-line getter
-matches every other 3-line getter. Below 12 tokens, steps 5 and 6 are disabled and only exact
-`body_hash` or `signature_hash` matching applies.
+matches every other 3-line getter. Below 12 tokens, fuzzy Jaccard phases are disabled and only
+unique exact-body or corroborated signature matching applies.
 
 ## Assumptions
 

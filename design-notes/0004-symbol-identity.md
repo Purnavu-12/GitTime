@@ -57,19 +57,34 @@ documenting a function does not look like rewriting it.
 
 ## Matching cascade
 
-For each commit, for each touched file, we diff the previous and current symbol sets and run the
-cascade from highest confidence down. First match wins; each step records *how* it matched, which
-is what lets a biography say "renamed — matched on identical body".
+For each commit, we diff the previous and current symbol sets and run **commit-wide phases**, not
+a greedy per-file loop. A phase accepts only a unique reciprocal one-to-one candidate; ties become
+an ambiguity and a conservative split. Once matched, a symbol leaves later phases.
+
+Exact body runs before every name-based rule. This ordering is mandatory: if `foo` and `bar`
+exchange names in one commit, same-name-first would fabricate two continuations, while exact-body
+correctly follows each implementation to its new name.
 
 | # | Condition | Interpretation | Confidence |
 |---|---|---|---|
-| 1 | same `qualified_name` and same path | ordinary edit | certain |
-| 2 | same `body_hash`, path within `path_chain` | pure move | certain |
-| 3 | same `body_hash`, different path outside the chain, name unchanged | move across files | high |
-| 4 | same `signature_hash` + name similarity ≥ 0.80 (Jaro-Winkler) + same file | rename | high |
-| 5 | Jaccard(shingles) ≥ 0.60 + same file + removal and addition in the same hunk | rewrite-in-place | medium |
-| 6 | Jaccard(shingles) ≥ 0.75 + same `qualified_name` tail, any file | moved and edited | medium |
+| 1 | unique same `body_hash` and compatible language/kind across the commit; changed name/path requires equal signature; any cross-file continuation additionally requires an E1 path-chain link; bodies below 12 tokens require unchanged path, qualified name, and signature | exact continuation; classify as unchanged, rename, move, or move+rename from path/name | certain |
+| 2 | same `qualified_name` and path + same language/kind + same `signature_hash` + Jaccard(shingles) ≥ 0.60 | corroborated ordinary edit | high |
+| 3 | same language/kind + same `signature_hash` + name similarity ≥ 0.80 + Jaccard(shingles) ≥ 0.30 + same file | rename with edit | high |
+| 4 | Jaccard(shingles) ≥ 0.60 + same file + removal and addition in the same hunk | rewrite-in-place | medium |
+| 5 | Jaccard(shingles) ≥ 0.75 + same `qualified_name` tail + same `signature_hash` + corroborating path relationship | moved and edited | medium |
 | — | otherwise | **new symbol**, plus a `derived_from` soft link if best candidate ≥ 0.40 | — |
+
+A complete replacement under the same name and path does **not** continue by name alone. It splits
+unless another signal corroborates it. Duplicate exact bodies are not "certain": if two old or two
+new candidates share a body hash, the phase declines to choose unless another later phase produces
+a unique reciprocal match. A same-file body appearing under a new qualified name while the original
+qualified name remains is treated as a **copy**, not a rename; this prevents a copied implementation
+from stealing identity from its edited original. Once a pair is classified as a copy risk, it is
+blocked from every later hard-match phase; otherwise the rename fallback could undo the guard.
+Exact bodies below 12 tokens are also
+low-information: a stub such as
+`raise NotImplementedError` may appear anywhere, so it only continues when path, qualified name,
+and signature all agree. This is the precision-over-recall invariant applied mechanically.
 
 Thresholds are configuration in one module, justified in `math/symbol-identity.md`, and calibrated
 per language — Python's dynamism and TypeScript's overloads do not behave alike.

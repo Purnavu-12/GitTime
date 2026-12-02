@@ -62,6 +62,7 @@ Before a pull request:
 
 ```bash
 make lint
+make test
 make build
 make context-lint
 ```
@@ -106,6 +107,7 @@ AGENT.md                  team conventions, architecture, invariants, how-to
 apps/web/                 Next.js product surface and accessible timeline
 apps/api/                 FastAPI intake, progress, and history read API
 engines/e1_git/           deterministic pygit2 fact extraction
+engines/e2_symbols/       tree-sitter symbols + precision-first identity matching
 packages/core/            shared settings, schema contracts, and SQLAlchemy model
 services/worker/          resumable RQ ingestion and visibility lifecycle
 infra/migrations/         frozen schema and row-level security policies
