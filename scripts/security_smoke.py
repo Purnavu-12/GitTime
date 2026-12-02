@@ -29,10 +29,14 @@ def asyncpg_url() -> str:
 
 
 async def expect_denied(connection: asyncpg.Connection, statement: str, *args: object) -> None:
+    savepoint = connection.transaction()
+    await savepoint.start()
     try:
         await connection.execute(statement, *args)
     except (asyncpg.InsufficientPrivilegeError, asyncpg.ForeignKeyViolationError):
+        await savepoint.rollback()
         return
+    await savepoint.rollback()
     raise AssertionError(f"statement unexpectedly succeeded: {statement}")
 
 
