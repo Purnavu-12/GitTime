@@ -13,41 +13,75 @@ reasoning to answer the questions a codebase cannot answer about itself:
 - **Which decisions were made but never documented?**
 
 Every answer carries citations to primary evidence — commit SHAs, PR numbers, issue numbers, diff
-hunks, doc lines. A claim without evidence is treated as a bug, not a feature.
+hunks, doc lines. A claim without evidence is treated as a bug, not a feature, and the reasoning
+layer is built so that fabricating a commit reference is structurally impossible rather than
+merely discouraged.
 
-> **Status: design phase.** No application code yet. The repository currently holds the design and
+> **Status: design phase.** No application code yet. The repository holds the design record and
 > context scaffolding described below.
+
+## How it will work
+
+Paste a public GitHub URL, paste your own model API key, and GitTime analyses the repository.
+There is no billing — inference runs on your key. Everything derived from git and code structure
+(timeline, architecture map, blast radius, hotspots, ownership, coupling) works without a key at
+all; only the generated prose needs one.
 
 ## Start here
 
 | Document | What it covers |
 |---|---|
-| [`AGENT.md`](AGENT.md) | conventions, architecture, invariants, commands — read this first |
-| [`design-notes/0001`](design-notes/0001-gittime-blueprint.md) | product surface: domain model, 8 analysis engines, 17 pages, phasing, risks |
-| [`design-notes/0002`](design-notes/0002-frontend-design-system.md) | UI/UX research across 18 references, design direction, tokens, page specs |
-| [`design-notes/0003`](design-notes/0003-multi-tenancy.md) | tenancy, GitHub App identity, the model-API security boundary |
+| [`AGENT.md`](AGENT.md) | conventions, architecture, commands, and fifteen invariants — read this first |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | how to make a change here |
+| [`design-notes/`](design-notes/README.md) | twelve notes, indexed, with a map of how they interlock |
+| [`math/`](math/README.md) | a derivation for every number the product displays |
+| [`prior-art/`](prior-art/README.md) | competitive matrix, dependency licences, research to read |
 | [`memory/state.md`](memory/state.md) | where the project stands right now |
+
+### The design record
+
+| # | Note | |
+|---|---|---|
+| [0001](design-notes/0001-gittime-blueprint.md) | Blueprint | domain model, 8 engines, 17 pages, phasing |
+| [0002](design-notes/0002-frontend-design-system.md) | Frontend design system | 18-reference UI/UX survey, tokens, page specs |
+| [0003](design-notes/0003-multi-tenancy.md) | Multi-tenancy | RLS, identity, the model-API boundary |
+| [0004](design-notes/0004-symbol-identity.md) | Symbol identity across time | the engine the hero page stands on |
+| [0005](design-notes/0005-graph-storage.md) | Graph storage | Postgres over a graph DB, decided on tenancy |
+| [0006](design-notes/0006-snapshot-cadence.md) | Snapshot cadence | why not a graph per commit |
+| [0007](design-notes/0007-bring-your-own-api-key.md) | Bring your own API key | key custody; replaces the cost model |
+| [0008](design-notes/0008-evidence-citation-format.md) | Evidence citation format | why a fabricated SHA is impossible |
+| [0009](design-notes/0009-commit-dag-layout.md) | Commit-DAG lane layout | 100k commits at 60fps |
+| [0010](design-notes/0010-undocumented-decision-detection.md) | Undocumented-decision detection | the differentiating feature |
+| [0011](design-notes/0011-public-first-p0.md) | Public repositories first | P0 scope and the shared corpus |
+| [0012](design-notes/0012-language-tiers.md) | Language tiers | TS/JS + Python tier 1, and honest degradation |
 
 ## Repository layout
 
 ```
-AGENT.md                  team conventions, architecture, how-to
+AGENT.md                  team conventions, architecture, invariants, how-to
 AGENT.local.example.md    template for personal overrides (AGENT.local.md is gitignored)
 IDENTITY.md               agent persona — "The Archaeologist"
 USER.example.md           template for personal preferences (USER.md is gitignored)
+CONTRIBUTING.md           how to make a change here
 design-notes/             reasoning recorded before big changes
-prior-art/                competitor and library research, incl. licence posture
-math/                     derivations and calibration for every score we display
+prior-art/                tools/ libraries/ papers/ — research and licence posture
+math/                     derivations and calibration for every displayed score
 memory/                   running session and task state
 .kiro/steering/           loads the above into every agent session automatically
 ```
 
 This scaffolding is not decoration. For a project whose thesis is that the reasoning behind code
 should be recoverable, failing to record our own reasoning would be self-refuting — and the repo
-doubles as the first test fixture for GitTime's own undocumented-decision detector.
+doubles as the first test fixture for GitTime's own undocumented-decision detector:
+`design-notes/` is a set of documented decisions, `memory/decisions-pending.md` is a list of
+undocumented ones, and a detector that cannot separate the two does not work.
 
 ## Planned stack
 
 Next.js + React 19 + TypeScript + Tailwind v4 (web) · FastAPI + pygit2 + tree-sitter (analysis) ·
-Postgres + pgvector with row-level security · Redis + RQ workers · Sigma.js/Graphology and a custom
-Canvas2D commit-DAG renderer for visualization.
+Postgres + pgvector with row-level security · Redis + RQ workers · Sigma.js/Graphology for the
+architecture map and a custom Canvas2D renderer for the commit DAG.
+
+## Licence
+
+Not yet chosen. Until one is added, all rights are reserved.

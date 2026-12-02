@@ -378,6 +378,31 @@ drift).
 - **Streaming reasoning** shows the retrieval step list before the prose, so a 6-second answer
   feels like work rather than a hang.
 
+### 7.1 The no-key state (added by `0007`)
+
+Since the user supplies their own API key, **a large share of sessions will have no key**, and that
+is a first-class state rather than an error. Without a key, everything derived from git and code
+structure still works: Timeline, Architecture Map, Blast Radius, hotspots, ownership, co-change,
+blame, the commit graph, the Decision Ledger's *ranking*. Only generated prose is absent.
+
+Treatment:
+
+- Pages render fully. No disabled overlays, no greyed-out regions, no "unavailable" page states.
+- Where a rationale would appear, a quiet inline affordance sits in its place — the same height as
+  the rationale block, so nothing reflows when a key is added: *"Add a model key to see the
+  reasoning behind this. Everything above is computed from the repository itself."*
+- The evidence rail still populates. Evidence is retrieved, not generated, so a user with no key
+  can read the PR, the issue, and the diff that *would have been* cited. This is the detail that
+  keeps the no-key experience feeling like a product rather than a paywall.
+- Semantic search degrades to BM25-only (`math/retrieval-ranking.md`), labelled as keyword search.
+- Showcase repos are fully pre-analysed, so the no-key visitor can still read complete generated
+  biographies on a repo they recognise. That is the conversion path.
+
+**Key entry UX:** provider picker, paste field that never echoes back a stored value, validation
+before saving, session-only as the default with stored as an explained opt-in, and the
+public-corpus sharing disclosure as a first-run screen with a working opt-out. A stored key shows
+provider, last four characters, creation date, and a usage audit log — never the key.
+
 ## 8. Performance budgets (CI-enforced)
 
 | Metric | Budget |

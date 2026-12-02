@@ -191,9 +191,11 @@ only final synthesis.
 Routes assume `/r/:owner/:repo/...`.
 
 ### P0 — Landing & Ingest · `/`
-Single input: a GitHub URL. Below it, pre-ingested showcase repos so a first-time visitor sees the
-payoff in one click (electron, react, kubernetes — large, famous, messy histories).
-On submit: auth scope check → repo size estimate → **honest time estimate** → job created.
+Two inputs: a GitHub URL and a model API key (`0007`). Below them, fully pre-analysed showcase
+repos reachable with **no key at all**, so a first-time visitor sees the payoff before handing over
+a credential — under BYOK these carry far more weight than they would otherwise.
+On submit: repo size check against the `0007` caps → **honest time estimate** → job created.
+Key entry is also where the public-corpus sharing disclosure appears.
 
 ### P1 — Ingestion Monitor · `/r/:owner/:repo/ingest`
 Per-engine progress (clone, commit walk, parse, issues, embeddings, rationales) with counts and
@@ -298,9 +300,10 @@ Generated artifacts: onboarding brief for a new hire, ADR drafts, architecture d
 release-notes-with-rationale, module deep-dives. Markdown / PDF / commit-as-PR.
 
 ### P15 — Settings · `/r/:owner/:repo/settings`
-Tokens and scopes, re-ingest and incremental sync, language/path include-exclude (vendored dirs
-ruin hotspot stats), issue-tracker choice (GitHub / GitLab / Jira / Linear / none), model and
-budget caps, risk-weight tuning, data retention and deletion.
+**Model API key** (per `0007`: provider, last four characters, session-only vs stored, usage audit
+log, revoke), public-corpus sharing opt-out, re-ingest and incremental sync, language/path
+include-exclude (vendored dirs ruin hotspot stats), issue-tracker choice (GitHub in v1),
+risk-weight tuning per `math/blast-radius.md`, data retention and deletion.
 
 ### P16 — Agent Workbench · `/r/:owner/:repo/agent`
 The meta page, and the bridge to §5: renders the repo's `AGENT.md`, `design-notes/`, `prior-art/`,
@@ -467,7 +470,9 @@ scoring calibration before the blast-radius page.
 |---|---|
 | Ingestion time on large repos | incremental + resumable; snapshot cadence, not per-commit; progressive page availability |
 | GitHub API rate limits | aggressive caching, conditional requests, GraphQL batching, backoff, partial-data UI |
-| LLM cost per repo | background-only generation, evidence-hash cache, cheap-model extraction + expensive-model synthesis, per-repo budget cap |
+| ~~LLM cost per repo~~ | **removed by `0007`** — the user supplies their own API key, so inference cost is theirs. Replaced by the risk below |
+| User API key custody | envelope encryption with a per-user DEK, redacted key type so it cannot reach a log, provider endpoint allowlist (no user-supplied base URLs), write-only from the client, one-click revoke → `0007` |
+| Degraded no-key experience | every git- and structure-derived feature works without a key; only generated prose is absent, and that state is designed rather than an error → `0007` §Consequences |
 | Hallucinated history | citation-or-nothing invariant, verification pass, confidence bands, eval sets per reasoning task |
 | Private repo data handling | scoped tokens, encryption at rest, no training on customer data, hard delete, optional self-host and local models |
 | Monorepo scale | path include/exclude, per-subtree ingestion |

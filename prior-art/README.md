@@ -54,11 +54,33 @@ Symbol Biography is the hero page.
 Every new dependency gets a row here before it enters a `package.json` or `pyproject.toml`.
 `AGENT.md` §8 prohibits non-commercial licences outright.
 
-## Research to read before writing the matching engines
+## Entries
 
-- SZZ and its refinements — bug-introducing change identification (feeds E6)
-- Logical / evolutionary coupling — co-change as coupling independent of imports (feeds E7 scoring)
-- Code ownership and software quality — the basis for bus-factor and ownership risk
-- Change-impact prediction — the honest accuracy ceiling for the Blast Radius page
+**Tools** — [CodeScene](tools/codescene.md) (closest competitor; better analysis today) ·
+[GitKraken](tools/gitkraken.md) (Timeline baseline) ·
+[CodeArchy](tools/codearchy.md) (Architecture Map baseline) ·
+[`_template.md`](tools/_template.md)
 
-Notes go in `papers/`, derivations in `math/`.
+**Libraries** — [tree-sitter](libraries/tree-sitter.md) ·
+[pygit2 / libgit2](libraries/pygit2.md) ·
+[Sigma.js + Graphology](libraries/sigma-js.md)
+
+**Papers** — [SZZ](papers/szz.md) ·
+[logical coupling](papers/logical-coupling.md) ·
+[code ownership](papers/code-ownership.md)
+
+**UI/UX** — [the 18-reference survey](ui-references.md)
+
+All three paper notes are marked *to read in full* — they record what we need from the literature
+and which of our invented constants they should replace, rather than summarising findings we have
+verified. Reading them is a prerequisite for calibrating the corresponding `math/` note, not a
+nice-to-have: `szz.md` before E6, `logical-coupling.md` before the blast-radius weights,
+`code-ownership.md` before the People page ships.
+
+## Still to add
+
+- Sourcegraph / Cody, Sourcetrail, Swimm, git-of-theseus, Hercules — referenced in the matrix
+  above and in `ui-references.md`, but without their own entries yet.
+- Change-impact prediction literature — the honest accuracy ceiling for the Impact page. Needed
+  before we put a number on a risk score.
+- A paper note on era / narrative segmentation, when P4 becomes live.

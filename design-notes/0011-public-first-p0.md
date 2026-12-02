@@ -57,6 +57,17 @@ tenant. Retrofitting isolation is the expensive mistake; carrying an unused colu
 
 ## Abuse, which is the real cost of an open front door
 
+> **Amended by `0007` (bring your own API key).** The expensive attack described below no longer
+> exists: inference is paid for with the user's own key. What remains is *our compute* — clone,
+> parse, graph construction, indexing — which is bounded by CPU and storage rather than a token
+> bill. The caps therefore stay, with more generous numbers and different reasoning. The current
+> values live in `0007` §Abuse, recalculated; the table below is the original, kept for the
+> rationale behind each control.
+>
+> `0007` also adds a requirement this note did not anticipate: because someone's key now pays to
+> generate analysis that joins the shared corpus, the sharing must be an explicitly disclosed
+> choice with a working opt-out.
+
 Anyone can ask us to ingest `torvalds/linux` — roughly 1.3M commits — and bill our model budget for
 the privilege. Mitigations, layered:
 

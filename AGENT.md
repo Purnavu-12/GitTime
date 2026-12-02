@@ -28,9 +28,10 @@ The five canonical questions are the product's acceptance criteria:
 | Scope | Real multi-tenant SaaS | see `design-notes/0003-multi-tenancy.md` |
 | Trackers | **GitHub only** in v1 | the integration layer stays behind an interface for GitLab/Jira later |
 | Tier-1 languages | **TypeScript/JavaScript + Python** | tier-2 = symbols only, tier-3 = git-only |
-| Models | Hosted API, zero-retention providers only | provider-agnostic gateway, per-org budget caps |
+| Models | Hosted API, provider chosen by the user | provider-agnostic gateway, endpoint allowlist, no spend of ours to cap |
 | Hero page | **Symbol Biography** | the demo opener; the page no competitor has |
 | P0 scope | **Public repositories only** | no GitHub App install flow, auth-optional browsing, shared public corpus → `design-notes/0011-public-first-p0.md` |
+| Inference cost | **Bring your own API key** | no cost model, no budget caps, no billing. The user's key is the most sensitive data we hold → `design-notes/0007-bring-your-own-api-key.md` |
 
 ## 3. Invariants
 
@@ -64,6 +65,14 @@ Violating any of these is a blocking review comment, not a preference.
     validator, proven by the two-org negative test. This is what makes #6's public read path safe.
 12. **Symbol identity favours precision over recall.** Zero false merges is the gate. A missing
     history is recoverable; a fabricated one is not. See 0004.
+13. **A user's API key is never logged, never returned to a client, never in a URL or cache key,
+    and never sent to a host outside the provider allowlist.** It is a redacted type whose
+    `__repr__` cannot leak it, so this is enforced by the type rather than by care. See 0007.
+14. **The no-key experience is a designed state, not an error.** Everything derived from git and
+    code structure works without a key; only generated prose is absent. See 0002 §7.1.
+15. **Every displayed number has a derivation in `math/`.** No magic constants in code; thresholds
+    live in one config module with their justification. An unvalidated score ships as a ranking
+    without a number, or not at all.
 
 ## 4. Architecture
 
@@ -145,8 +154,14 @@ out of ten it is E2 parsing untouched files or E5 snapshotting too often.
 - Do not put generated prose above its evidence in the layout.
 - Do not render a fuzzy link the same way as an explicit one.
 - Do not add a dependency with a non-commercial licence.
-- Do not let a page blank out because one engine's data is missing.
+- Do not let a page blank out because one engine's data is missing, or because there is no API key.
 - Do not swap a locked library choice from 0002 without a new design note.
+- Do not accept a user-supplied model endpoint URL. That is an authenticated SSRF proxy (0007).
+- Do not put a key, or anything derived from one, into a log line, an error report, or a cache key.
+- Do not aggregate defect or ownership data per person. Not an endpoint, not a serialiser field.
+  See `math/ownership-decay.md` and `prior-art/papers/code-ownership.md`.
+- Do not run a graph traversal without `snapshot_id` — it silently mixes several points in history.
+- Do not display a score that has not beaten its baseline in `math/`. Ship a ranking instead.
 
 ## 9. Context files
 

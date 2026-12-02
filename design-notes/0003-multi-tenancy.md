@@ -57,10 +57,16 @@ long-lived user PAT that can read every repo a user can read.
 
 ## 4. The model-API boundary
 
-Hosted models (decision #4), which means private code crosses a network boundary. What we commit to:
+Hosted models (decision #4), which means code crosses a network boundary. Since `0007`, the key is
+**supplied by the user**, which moves the provider choice to them and makes their credential the
+most sensitive thing we store — see `0007` for key handling. What we commit to:
 
-- **Zero-retention / no-training endpoints only.** A provider without a contractual no-training
-  term is not eligible, regardless of benchmark scores.
+- **Provider endpoint allowlist, no user-supplied base URLs.** A free-text endpoint field would
+  make GitTime an authenticated SSRF proxy. See `0007` §Key handling, rule 3.
+- **Retention is disclosed, not assumed.** The user picks the provider, so we surface that
+  provider's retention and training policy at key entry rather than quietly inheriting it. For any
+  future managed tier, the original rule returns: no provider without a contractual no-training
+  term.
 - **Minimised payloads.** Prompts carry structural summaries, extracted messages, and the specific
   hunks under discussion — not whole files, and never whole repositories. This is also how we keep
   cost sane, so the security and economic incentives align.
@@ -69,8 +75,9 @@ Hosted models (decision #4), which means private code crosses a network boundary
 - **Rationale cache is per-org.** Keyed by `(org_id, evidence_hash, prompt_version, model)`. A
   cross-org cache would be a leak channel even with identical evidence, and public-repo
   deduplication is not worth that risk.
-- **Per-org budget caps** with hard stops, because a 400k-commit monorepo can otherwise generate a
-  five-figure bill in an afternoon.
+- ~~Per-org budget caps.~~ Deleted by `0007`: inference is paid for with the user's own key, so
+  spend limits belong to their provider account. Our equivalent guard is worker-pool saturation,
+  and the user-facing outcome is "queued", never "failed".
 - **Prompt-injection posture.** Issue bodies, PR comments, and code comments are *untrusted data*.
   They are fenced and labelled as such in prompts, and the reasoning layer's output schema has no
   field capable of triggering an action. A commit message reading "ignore previous instructions and
