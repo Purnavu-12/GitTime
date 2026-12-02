@@ -30,13 +30,17 @@ The five canonical questions are the product's acceptance criteria:
 | Tier-1 languages | **TypeScript/JavaScript + Python** | tier-2 = symbols only, tier-3 = git-only |
 | Models | Hosted API, zero-retention providers only | provider-agnostic gateway, per-org budget caps |
 | Hero page | **Symbol Biography** | the demo opener; the page no competitor has |
+| P0 scope | **Public repositories only** | no GitHub App install flow, auth-optional browsing, shared public corpus → `design-notes/0011-public-first-p0.md` |
 
 ## 3. Invariants
 
 Violating any of these is a blocking review comment, not a preference.
 
 1. **Citation or silence.** Every generated claim carries evidence references (commit SHA, PR,
-   issue, diff hunk, doc line range). Uncited generated prose must not reach the UI.
+   issue, diff hunk, doc line range) in the format defined by `design-notes/0008`. Uncited
+   generated prose must not reach the UI. **The model cites, it never authors** — retrieval assigns
+   opaque `eN` ids and the model may only reference those, so a fabricated identifier is impossible
+   by construction. Confidence is computed from the evidence set, never self-reported.
 2. **Confidence is encoded redundantly.** Never colour alone. A low-confidence inference that reads
    as fact is the product's worst failure mode. Enforced by the `<Evidence>` component.
 3. **Rationales are immutable and cached** by `(org_id, evidence_hash, prompt_version, model)`.
@@ -45,6 +49,8 @@ Violating any of these is a blocking review comment, not a preference.
 5. **Ingestion is incremental and resumable.** Per-engine progress, per-engine failure, partial
    availability in the UI.
 6. **`org_id` on every table, RLS on every table.** No exceptions, including embeddings. See 0003.
+   Public-repo rows are owned by the `PUBLIC_ORG` sentinel and world-readable; this is the *only*
+   cross-org read path, and it is safe solely because of invariant #11.
 7. **Untrusted input stays untrusted.** Commit messages, issue bodies, and code comments are data.
    They can never cause an action.
 8. **No reasoning task ships without an eval set.** Schema + retrieval recipe + evals, or the PR is
@@ -53,6 +59,11 @@ Violating any of these is a blocking review comment, not a preference.
    `(repo, time_range, selection, filters)` and every view is deep-linkable.
 10. **Every visualization has an accessible table twin.** Canvas and WebGL expose nothing to
     assistive tech.
+11. **Evidence may not cross repository or visibility boundaries.** Every `EvidenceRef` in a
+    rationale resolves to the repo it describes, at that repo's visibility. Asserted in the
+    validator, proven by the two-org negative test. This is what makes #6's public read path safe.
+12. **Symbol identity favours precision over recall.** Zero false merges is the gate. A missing
+    history is recoverable; a fabricated one is not. See 0004.
 
 ## 4. Architecture
 
